@@ -12,18 +12,26 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - uses: astral-sh/setup-uv@884ad927a57e558e7a70b92f2bccf9198a4be546 # v6
-      with:
-        version: '0.13.5'
-        # we just cache the venv-dir directly in action-setup-venv
-        enable-cache: false
-
-    - uses: getsentry/action-setup-venv@3a832a9604b3e1a4202ae559248f26867b467cc7 # v2.1.1
-      id: venv
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
-        cache-dependency-path: ""
-        install-cmd: uv pip install "devservices==${{ inputs.devservices-version }}"
+
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: '0.14.0'
+        python-version: ${{ inputs.python-version }}
+        activate-environment: true
+        # Keep the venv out of the calling repo's checkout and ignore its project.
+        venv-path: ${{ runner.temp }}/devservices-venv
+        no-project: true
+        cache-dependency-glob: ''
+        cache-suffix: devservices-${{ inputs.devservices-version }}
+
+    - name: 'Install devservices'
+      shell: bash
+      env:
+        DEVSERVICES_VERSION: ${{ inputs.devservices-version }}
+      run: uv pip install "devservices==$DEVSERVICES_VERSION"
 
     - name: 'Run devservices in default mode'
       shell: bash
